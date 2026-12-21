@@ -159,7 +159,7 @@ npm run server     # API on http://localhost:5000
 npm run client     # App on http://localhost:5173
 npm run seed       # optional: load 10 sample issues (deletes all existing issues first)
 ```
-Open http://localhost:5173. To use the admin side, go to the admin login and enter the `ADMIN_KEY` you set in `server/.env`.
+Open http://localhost:5173. To use the admin side, go to the admin login and enter the `ADMIN_KEY` (right now for this it is - "change-me" )you set in `server/.env`.
 
 ## Testing
 ```bash
