@@ -1,60 +1,104 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api, { getErrorMessage } from '../api/axios.js';
+import ErrorState from '../components/ErrorState.jsx';
+import LoadingSkeletons from '../components/LoadingSkeletons.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
-import Message from '../components/Message.jsx';
+import { STATUSES } from '../constants.js';
+
+const statusNames = {
+  open: 'Open',
+  'in-progress': 'In progress',
+  resolved: 'Resolved',
+};
 
 export default function IssueDetail() {
   const { id } = useParams();
   const [issue, setIssue] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError('');
     (async () => {
       try {
-        const res = await api.get(`/issues/${id}`);
-        setIssue(res.data);
-      } catch (err) {
-        setError(getErrorMessage(err));
+        const response = await api.get(`/issues/${id}`);
+        if (!cancelled) setIssue(response.data);
+      } catch (requestError) {
+        if (!cancelled) setError(getErrorMessage(requestError));
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
-  }, [id]);
+    return () => { cancelled = true; };
+  }, [id, retry]);
 
-  if (loading) return <p className="muted">Loading...</p>;
-  if (error) return (<><Message type="error">{error}</Message><Link to="/">Back to all issues</Link></>);
+  if (loading) return <LoadingSkeletons count={1} variant="detail" />;
+  if (error) {
+    return (
+      <>
+        <ErrorState title="We couldn't load this issue" message={error} onRetry={() => setRetry((value) => value + 1)} />
+        <Link to="/">Back to all issues</Link>
+      </>
+    );
+  }
+
+  const currentStep = STATUSES.indexOf(issue.status);
 
   return (
-    <>
+    <div className="page-content">
       <Link to="/">&larr; Back to all issues</Link>
-      <div className="card">
-        <div className="row space-between">
-          <h1>{issue.title}</h1>
-          <StatusBadge value={issue.status} />
-        </div>
-        <p>{issue.description}</p>
-        <div className="row gap wrap">
-          <StatusBadge value={issue.category} type="category" />
-          <StatusBadge value={issue.priority} type="priority" />
-        </div>
-        <p className="muted">Location: {issue.location}</p>
-        <p className="muted">
-          Reported by {issue.reportedBy}{issue.contact ? ` (${issue.contact})` : ''} on {new Date(issue.createdAt).toLocaleString()}
-        </p>
-      </div>
+      <div className="detail-layout">
+        <section className="card detail-card">
+          <div className="detail-card-heading">
+            <div>
+              <span className="eyebrow">ISSUE DETAILS</span>
+              <h1>{issue.title}</h1>
+            </div>
+            <StatusBadge value={issue.status} />
+          </div>
+          <p className="detail-description">{issue.description}</p>
+          <div className="detail-tags">
+            <StatusBadge value={issue.category} type="category" />
+            <StatusBadge value={issue.priority} type="priority" />
+          </div>
+          <dl className="issue-metadata">
+            <div><dt>Location</dt><dd>{issue.location}</dd></div>
+            <div><dt>Reported by</dt><dd>{issue.reportedBy}</dd></div>
+            {issue.contact && <div><dt>Contact</dt><dd>{issue.contact}</dd></div>}
+            <div><dt>Reported</dt><dd><time dateTime={issue.createdAt}>{new Date(issue.createdAt).toLocaleString()}</time></dd></div>
+          </dl>
+          <section className="progress-section" aria-label="Issue resolution progress">
+            <h2>Resolution progress</h2>
+            <ol className="progress-steps">
+              {STATUSES.map((status, index) => (
+                <li className={index <= currentStep ? 'is-complete' : ''} key={status}>
+                  <span className="progress-step-dot" aria-hidden="true">{index < currentStep ? '✓' : index + 1}</span>
+                  <span>{statusNames[status]}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </section>
 
-      <h2>Status timeline</h2>
-      <ol className="timeline">
-        {issue.timeline.map((t, i) => (
-          <li key={i}>
-            <StatusBadge value={t.status} />
-            <span className="small muted"> {new Date(t.at).toLocaleString()}</span>
-            {t.note && <p>{t.note}</p>}
-          </li>
-        ))}
-      </ol>
-    </>
+        <aside className="card timeline-card" aria-labelledby="timeline-heading">
+          <span className="eyebrow">UPDATES</span>
+          <h2 id="timeline-heading">Status timeline</h2>
+          <ol className="timeline" aria-label="Issue status history">
+            {issue.timeline.map((item, index) => (
+              <li className="timeline-item" key={`${item.at}-${index}`}>
+                <span className={`timeline-dot timeline-dot-${item.status}`} aria-hidden="true" />
+                <StatusBadge value={item.status} />
+                <time className="muted timeline-date" dateTime={item.at}>{new Date(item.at).toLocaleString()}</time>
+                {item.note && <p>{item.note}</p>}
+              </li>
+            ))}
+          </ol>
+        </aside>
+      </div>
+    </div>
   );
 }

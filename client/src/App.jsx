@@ -1,31 +1,55 @@
-import { Routes, Route, Link } from 'react-router-dom';
-import Navbar from './components/Navbar.jsx';
+import { Navigate, Route, Routes, Link } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import { ThemeProvider } from './context/ThemeContext.jsx';
+import RequireRole from './components/RequireRole.jsx';
+import SharedLayout from './layouts/SharedLayout.jsx';
+import Login from './pages/Login.jsx';
 import IssueList from './pages/IssueList.jsx';
 import ReportIssue from './pages/ReportIssue.jsx';
 import IssueDetail from './pages/IssueDetail.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
 
+function NotFound() {
+  const { role } = useAuth();
+  if (!role) return <Navigate to="/login" replace />;
+
+  return (
+    <div className="container">
+      <div className="card">
+        <h2>Page not found</h2>
+        <Link to="/">Back to all issues</Link>
+      </div>
+    </div>
+  );
+}
+
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route element={<RequireRole roles={['student', 'admin']} />}>
+        <Route element={<SharedLayout />}>
+          <Route path="/" element={<IssueList />} />
+          <Route path="/issues/:id" element={<IssueDetail />} />
+          <Route element={<RequireRole role="student" />}>
+            <Route path="/report" element={<ReportIssue />} />
+          </Route>
+          <Route element={<RequireRole role="admin" />}>
+            <Route path="/admin" element={<AdminDashboard />} />
+          </Route>
+        </Route>
+      </Route>
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+}
+
 export default function App() {
   return (
-    <>
-      <Navbar />
-      <main className="container">
-        <Routes>
-          <Route path="/" element={<IssueList />} />
-          <Route path="/report" element={<ReportIssue />} />
-          <Route path="/issues/:id" element={<IssueDetail />} />
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route
-            path="*"
-            element={
-              <div className="card">
-                <h2>Page not found</h2>
-                <Link to="/">Back to all issues</Link>
-              </div>
-            }
-          />
-        </Routes>
-      </main>
-    </>
+    <ThemeProvider>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

@@ -2,27 +2,20 @@ import { useCallback, useEffect, useState } from 'react';
 import api, { adminConfig, getErrorMessage } from '../api/axios.js';
 import AdminIssueRow from '../components/AdminIssueRow.jsx';
 import Message from '../components/Message.jsx';
-import { STATUSES } from '../constants.js';
-
-const KEY_STORAGE = 'campusfix_admin_key';
+import EmptyState from '../components/EmptyState.jsx';
+import ErrorState from '../components/ErrorState.jsx';
+import LoadingSkeletons from '../components/LoadingSkeletons.jsx';
+import StatCard from '../components/StatCard.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export default function AdminDashboard() {
-  // sessionStorage keeps the key only until the tab closes.
-  const [adminKey, setAdminKey] = useState(() => sessionStorage.getItem(KEY_STORAGE) || '');
-  const [keyInput, setKeyInput] = useState('');
+  const { adminKey, logout } = useAuth();
   const [issues, setIssues] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
-
-  const logout = useCallback(() => {
-    sessionStorage.removeItem(KEY_STORAGE);
-    setAdminKey('');
-    setIssues([]);
-    setStats(null);
-  }, []);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -41,19 +34,6 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (adminKey) loadData();
   }, [adminKey, loadData]);
-
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    setError('');
-    try {
-      await api.get('/admin/verify', adminConfig(keyInput));
-      sessionStorage.setItem(KEY_STORAGE, keyInput);
-      setAdminKey(keyInput);
-      setKeyInput('');
-    } catch (err) {
-      setError(err.response?.status === 403 ? 'Wrong admin key' : getErrorMessage(err));
-    }
-  };
 
   // Runs an admin request; logs out if the key is rejected.
   const runAdminAction = async (action, successMessage) => {
@@ -82,50 +62,62 @@ export default function AdminDashboard() {
     runAdminAction(() => api.patch(`/issues/${id}/status`, { status, note }, adminConfig(adminKey)), 'Status updated');
 
   const handleDelete = (id) => {
-    if (!window.confirm('Delete this issue permanently?')) return;
     return runAdminAction(() => api.delete(`/issues/${id}`, adminConfig(adminKey)), 'Issue deleted');
   };
 
-  if (!adminKey) {
-    return (
-      <>
-        <h1>Admin Login</h1>
-        {error && <Message type="error">{error}</Message>}
-        <form className="card form" onSubmit={handleLogin}>
-          <label>
-            Admin key
-            <input type="password" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder="Value of ADMIN_KEY in server/.env" />
-          </label>
-          <button type="submit" disabled={!keyInput}>Log in</button>
-        </form>
-      </>
-    );
-  }
-
   return (
     <>
-      <div className="row space-between">
-        <h1>Admin Dashboard</h1>
-        <button className="secondary" onClick={logout}>Log out</button>
+      <div className="page-heading">
+        <span className="eyebrow">CAMPUS OPERATIONS</span>
+        <h1>Admin dashboard</h1>
+        <p>Review reports, share updates, and keep campus moving forward.</p>
       </div>
 
-      {stats && (
+      {loading && <LoadingSkeletons variant="stat" count={4} />}
+      {!loading && stats && (
         <div className="stats">
-          <div className="card stat"><strong>{stats.total}</strong><span>Total</span></div>
-          {STATUSES.map((s) => (
-            <div className="card stat" key={s}><strong>{stats.byStatus[s]}</strong><span>{s}</span></div>
-          ))}
+          <StatCard label="Total issues" value={stats.total} tone="total" />
+          <StatCard label="Open" value={stats.byStatus.open} tone="open" />
+          <StatCard label="In progress" value={stats.byStatus['in-progress']} tone="in-progress" />
+          <StatCard label="Resolved" value={stats.byStatus.resolved} tone="resolved" />
         </div>
       )}
 
-      {error && <Message type="error">{error}</Message>}
+      {error && <ErrorState title="Dashboard unavailable" message={error} onRetry={loadData} />}
       {info && <Message type="success">{info}</Message>}
-      {loading && <p className="muted">Loading...</p>}
-      {!loading && issues.length === 0 && <Message>No issues yet.</Message>}
+      {loading && <LoadingSkeletons count={3} />}
+      {!loading && !error && issues.length === 0 && (
+        <EmptyState title="No issues to manage" description="Newly reported campus issues will appear here." />
+      )}
 
-      {issues.map((issue) => (
-        <AdminIssueRow key={`${issue._id}-${issue.updatedAt}`} issue={issue} onUpdate={handleUpdate} onDelete={handleDelete} busy={busy} />
-      ))}
+      {!loading && !error && issues.length > 0 && (
+        <section className="admin-table-section" aria-labelledby="admin-issues-heading">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">INBOX</span>
+              <h2 id="admin-issues-heading">Reported issues</h2>
+            </div>
+            <span className="issue-count">{issues.length} {issues.length === 1 ? 'issue' : 'issues'}</span>
+          </div>
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Issue</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Update</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {issues.map((issue) => (
+                  <AdminIssueRow key={`${issue._id}-${issue.updatedAt}`} issue={issue} onUpdate={handleUpdate} onDelete={handleDelete} busy={busy} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </>
   );
 }
