@@ -2,7 +2,7 @@
 
 A MERN-stack web app where students report campus problems (water, electricity, Wi-Fi, hostel, classroom) and admins update their status. Every issue keeps a status timeline, so the person who reported it can see exactly how it progressed.
 
-Demo Link- https://drive.google.com/file/d/1jDiZ21AoOuOKqi8nNXK_0zdfkz9VQeKl/view?usp=sharing
+**Demo video:** [Watch the demo](https://drive.google.com/file/d/1jDiZ21AoOuOKqi8nNXK_0zdfkz9VQeKl/view?usp=sharing)
 
 ## The problem it solves
 Campus complaints are usually raised through scattered WhatsApp messages or paper forms, so nobody knows whether an issue was seen, who is handling it, or when it was fixed. Campus Fix gives each issue a single record with a visible status history.
@@ -161,13 +161,13 @@ npm run server     # API on http://localhost:5000
 npm run client     # App on http://localhost:5173
 npm run seed       # optional: load 10 sample issues (deletes all existing issues first)
 ```
-Open http://localhost:5173. To use the admin side, go to the admin login and enter the `ADMIN_KEY` (right now for this it is - "change-me" ) you set in `server/.env`.
+Open http://localhost:5173. To use the admin side, go to the admin login and enter the `ADMIN_KEY` you set in `server/.env` (if you keep the default from `.env.example`, it is `change-me`).
 
 ## Testing
 ```bash
 npm test
 ```
-Runs 7 API tests against the separate test database.
+Runs 11 API tests against the separate test database.
 
 | Area | What is checked |
 |---|---|
@@ -175,6 +175,8 @@ Runs 7 API tests against the separate test database.
 | List | Filtering by status returns only matching issues |
 | Admin protection | Status change without the key returns 403 |
 | Status update | With the key, status changes and a timeline entry is added |
+| Delete | Without the key returns 403; with the key the issue is deleted; unknown id returns 404 |
+| Search | The search query returns only matching issues |
 | Error cases | Malformed id returns 400; unknown id returns 404 |
 | Admin verify | Right key returns 200; wrong key returns 403 |
 
@@ -185,13 +187,14 @@ Runs 7 API tests against the separate test database.
 ![Admin dashboard](docs/screenshots/admin.png)
 
 ## AI development experience: Code0
-I used the Code0 VS Code extension while building and improving this project. Three tasks are described below. I reviewed Code0's plans and changes before accepting them, and tested the app and ran `npm test` afterwards.
+I used the Code0 VS Code extension while building and improving this project. Four tasks are described below. I reviewed Code0's plans and changes before accepting them, and tested the app and ran `npm test` afterwards.
 
 | # | Task | Type |
 |---|---|---|
 | 1 | Getting Code0 connected to my project | Debugging |
 | 2 | Designing the login and separating student and admin sections | Component development, refactoring |
 | 3 | Designing the user interface | UI design |
+| 4 | Adding tests for the delete route and search | Testing |
 
 ### 1. Getting Code0 connected to my project (debugging)
 - **What happened:** My first Code0 request failed because the GitHub Copilot CLI was not installed. After I installed it and signed in, Code0 reported that no repository was open and its workspace was an empty scratch folder, so it could not find `client/src`.
@@ -211,6 +214,12 @@ I used the Code0 VS Code extension while building and improving this project. Th
 - **What I verified myself:** I checked each page in the browser, including narrow widths, confirmed the filters, report form and admin actions still worked after the redesign, and confirmed no server or API code changed.
 - **Outcome:** A cleaner, responsive interface with the same working features.
 
+### 4. Adding tests for the delete route and search
+- **What I asked Code0:** To add tests for `DELETE /api/issues/:id` (403 without the admin key, successful delete with the key, 404 for an unknown id) and for the search filter, following the style of the existing tests and changing only the test file.
+- **How Code0 helped:** It wrote the new tests in the same style as the existing ones.
+- **What I verified myself:** I read each new test to understand what it checks, ran `npm test`, and confirmed the tests pass. `git status` showed only the test file had changed.
+- **Outcome:** The test suite now also covers deleting issues and searching, beyond the original tests.
+
 ### Where Code0 fell short
 It needed the repository to be open and pushed to GitHub before it could edit files, so setup took longer than expected. I also had to read its changes carefully to make sure it only touched the files I asked for.
 
@@ -228,3 +237,6 @@ It needed the repository to be open and pushed to GitHub before it could edit fi
 - Pagination and image attachments
 - Email or push notifications when an issue's status changes
 - Frontend tests with React Testing Library
+
+## Author
+Sakshi Singh
