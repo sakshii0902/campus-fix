@@ -57,6 +57,28 @@ describe('GET /api/issues', () => {
     expect(res.body).toHaveLength(1);
     expect(res.body[0].category).toBe('wifi');
   });
+
+  it('returns only issues matching the search term', async () => {
+    await Issue.create({
+      ...validIssue,
+      title: 'Water leak near library',
+      description: 'A pipe is leaking beside the campus library entrance.',
+      location: 'Library entrance',
+    });
+    await Issue.create({
+      ...validIssue,
+      title: 'Broken light in hallway',
+      description: 'The lights have stopped working near the east stairwell.',
+      category: 'electricity',
+      location: 'East stairwell',
+    });
+
+    const res = await request(app).get('/api/issues?search=library');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0].title).toBe('Water leak near library');
+  });
 });
 
 describe('PATCH /api/issues/:id/status', () => {
@@ -77,6 +99,39 @@ describe('PATCH /api/issues/:id/status', () => {
     expect(res.body.status).toBe('in-progress');
     expect(res.body.timeline).toHaveLength(2);
     expect(res.body.timeline[1].note).toBe('Plumber assigned');
+  });
+});
+
+describe('DELETE /api/issues/:id', () => {
+  it('returns 403 without the admin key', async () => {
+    const issue = await Issue.create(validIssue);
+
+    const res = await request(app).delete(`/api/issues/${issue._id}`);
+
+    expect(res.status).toBe(403);
+    expect(await Issue.findById(issue._id)).not.toBeNull();
+  });
+
+  it('deletes an issue and returns 200 with the admin key', async () => {
+    const issue = await Issue.create(validIssue);
+
+    const res = await request(app)
+      .delete(`/api/issues/${issue._id}`)
+      .set('x-admin-key', 'test-key');
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Issue deleted');
+    expect(await Issue.findById(issue._id)).toBeNull();
+  });
+
+  it('returns 404 for an unknown id with the admin key', async () => {
+    const id = new mongoose.Types.ObjectId();
+
+    const res = await request(app)
+      .delete(`/api/issues/${id}`)
+      .set('x-admin-key', 'test-key');
+
+    expect(res.status).toBe(404);
   });
 });
 
