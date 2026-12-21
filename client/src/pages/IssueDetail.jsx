@@ -41,7 +41,7 @@ export default function IssueDetail() {
     return (
       <>
         <ErrorState title="We couldn't load this issue" message={error} onRetry={() => setRetry((value) => value + 1)} />
-        <Link to="/">Back to all issues</Link>
+        <Link to="/issues">Back to all issues</Link>
       </>
     );
   }
@@ -50,7 +50,7 @@ export default function IssueDetail() {
 
   return (
     <div className="page-content">
-      <Link to="/">&larr; Back to all issues</Link>
+      <Link to="/issues">&larr; Back to all issues</Link>
       <div className="detail-layout">
         <section className="card detail-card">
           <div className="detail-card-heading">

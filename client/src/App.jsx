@@ -11,13 +11,13 @@ import AdminDashboard from './pages/AdminDashboard.jsx';
 
 function NotFound() {
   const { role } = useAuth();
-  if (!role) return <Navigate to="/login" replace />;
+  if (!role) return <Navigate to="/" replace />;
 
   return (
     <div className="container">
       <div className="card">
         <h2>Page not found</h2>
-        <Link to="/">Back to all issues</Link>
+        <Link to="/issues">Back to all issues</Link>
       </div>
     </div>
   );
@@ -26,10 +26,10 @@ function NotFound() {
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
+      <Route path="/" element={<Login />} />
       <Route element={<RequireRole roles={['student', 'admin']} />}>
         <Route element={<SharedLayout />}>
-          <Route path="/" element={<IssueList />} />
+          <Route path="/issues" element={<IssueList />} />
           <Route path="/issues/:id" element={<IssueDetail />} />
           <Route element={<RequireRole role="student" />}>
             <Route path="/report" element={<ReportIssue />} />

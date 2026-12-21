@@ -11,7 +11,7 @@ export default function SharedLayout() {
   const handleLogout = () => {
     logout();
     setMenuOpen(false);
-    navigate('/login', { replace: true });
+    navigate('/', { replace: true });
   };
 
   const closeMenu = () => setMenuOpen(false);
@@ -20,7 +20,7 @@ export default function SharedLayout() {
     <>
       <header className="navbar">
         <div className="container navbar-inner">
-          <NavLink className="brand" to="/" aria-label="Campus Fix home" onClick={closeMenu}>
+          <NavLink className="brand" to="/issues" aria-label="Campus Fix home" onClick={closeMenu}>
             <svg className="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
               <rect x="1" y="1" width="30" height="30" rx="10" fill="url(#brand-gradient)" />
               <path d="M21.5 10.5A8 8 0 1 0 22 21l-4.3-4.3H13v-4h4.7l3.8-2.2Z" fill="white" />
@@ -44,11 +44,11 @@ export default function SharedLayout() {
             {role === 'admin' ? (
               <>
                 <NavLink to="/admin" onClick={closeMenu}>Dashboard</NavLink>
-                <NavLink to="/" onClick={closeMenu}>All Issues</NavLink>
+                <NavLink to="/issues" onClick={closeMenu}>All Issues</NavLink>
               </>
             ) : (
               <>
-                <NavLink to="/" end onClick={closeMenu}>All Issues</NavLink>
+                <NavLink to="/issues" end onClick={closeMenu}>All Issues</NavLink>
                 <NavLink to="/report" onClick={closeMenu}>Report Issue</NavLink>
                 <span className="navbar-user">{user?.name}</span>
               </>
